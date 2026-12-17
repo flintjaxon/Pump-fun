@@ -1,0 +1,17 @@
+MemeHunter Paper — local validation
+Python 3.12 / Node 24
+
+PASS: requirements.txt installs without dependencies.
+PASS: 8 Python unit/integration tests — authentication, HTTP startup, controls,
+allocation settings, position cap, duplicate protection, stop and moon-bag
+accounting, stale quotes, reset, provider parsing and partial failures.
+PASS: JavaScript syntax and dashboard handlers with a lightweight DOM stub
+connected to real Python HTTP server (settings, Start, buys, Stop, CSV, Reset).
+PASS: Live GeckoTerminal discovery returned 34 matching pools across new
+and trending endpoints in one successful scan; 2 passed the sample filters.
+A subsequent rapid probe hit HTTP 429 on open-pool refresh; a rate-limit
+cooldown was added. Recorded results are not a profitability test.
+
+NOT VERIFIED: visual layout or touch on an actual iPhone/full browser
+(local Chromium executable unavailable); Render deployment; sustained live
+market feed operation, including independent open-pool refresh.

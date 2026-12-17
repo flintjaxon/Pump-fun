@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MemeHunter | Paper trading</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1219;--panel:#151e29;--border:#283644;--ink:#edf3f9;--muted:#99a9ba;--green:#60e5b4;--red:#ff9a9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,sans-serif;color:var(--ink);font-size:15px}main{max-width:1050px;margin:auto;padding:24px 16px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}h1{font-size:27px;letter-spacing:-.8px;margin:0}h2{font-size:17px;margin:0 0 13px}p{margin:8px 0;color:var(--muted);line-height:1.5}.badge{background:#173c36;color:var(--green);padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:var(--panel);border:1px solid var(--border);padding:16px;border-radius:12px;min-width:0}.metric small{color:var(--muted);display:block;margin-bottom:8px}.metric strong{font-size:clamp(19px,4vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.7px}.positive{color:var(--green)}.negative{color:var(--red)}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-weight:600;font-size:13px;color:var(--muted);margin-bottom:6px}select,button{font:inherit;border-radius:8px;min-height:46px;padding:10px 14px;border:1px solid var(--border);color:var(--ink);background:#202d3c;touch-action:manipulation}select{width:100%;font-size:16px}button{font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary{background:var(--green);border-color:var(--green);color:#08221a}.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:13px}.status{display:flex;justify-content:space-between;align-items:center;gap:8px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#77889b;margin-right:6px}.dot.running{background:var(--green)}#message{color:#ffc98e;overflow-wrap:anywhere}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:600}td:first-child,th:first-child{padding-left:0}tr:last-child td{border-bottom:0}a{color:var(--green)}.sub{font-size:12px;color:var(--muted)}.rowname{max-width:200px;overflow:hidden;text-overflow:ellipsis}.warning{border-left:3px solid #e5aa67;padding-left:10px;color:#e5b784;font-size:13px}footer{font-size:12px;color:var(--muted);line-height:1.5}@media(max-width:630px){main{padding-top:18px}.metrics{grid-template-columns:repeat(2,1fr)}.settings{grid-template-columns:1fr}.panel{padding:14px}.metric{padding:13px}.status{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>MemeHunter</h1><p style="margin:3px 0;font-size:13px">Solana / Pump.fun market scanner</p></div><span class="badge">PAPER ONLY</span></header>
+<section class="metrics" aria-label="Portfolio">
+<div class="metric"><small>Portfolio value</small><strong id="equity">$100.00</strong></div>
+<div class="metric"><small>Available cash</small><strong id="cash">$100.00</strong></div>
+<div class="metric"><small>Total P&amp;L</small><strong id="pnl">$0.00</strong></div>
+<div class="metric"><small>Realized P&amp;L</small><strong id="realized">$0.00</strong></div>
+</section>
+<section class="panel">
+<div class="status"><h2><span class="dot" id="dot"></span><span id="status">Connecting…</span></h2><span class="sub" id="scan">No scan yet</span></div>
+<div class="settings"><div><label for="mode">Data feed</label><select id="mode"><option value="market">Solana market feed</option><option value="demo">Demo / synthetic prices</option></select></div>
+<div><label for="risk">Maximum allocation per entry</label><select id="risk"><option value="3">3% of portfolio</option><option value="4" selected>4% of portfolio</option><option value="5">5% of portfolio</option></select></div></div>
+<div class="actions"><button id="start" class="primary">Start</button><button id="stop">Stop</button><button id="reset">Reset $100</button></div>
+<p id="message" role="status" aria-live="polite"></p>
+<p class="sub">Simulation rules: 20% price stop, +30% target sells 80% of tokens, remaining 20% trails by 25%. Max five positions. Each side models 0.5% fees and 1% slippage.</p>
+<p class="warning">Stop pauses all monitoring. Free hosting can sleep or reset the ledger. No real orders or wallet connection.</p>
+</section>
+<section class="panel"><h2>Open positions <span class="sub" id="count"></span></h2><div class="scroll"><table><thead><tr><th>Token</th><th>Cost left</th><th>Value</th><th>Return*</th><th>State</th></tr></thead><tbody id="positions"></tbody></table></div><p class="sub">*Mark-to-market on remaining cost, before exit costs. Stale quotes are last known marks.</p></section>
+<section class="panel"><h2>Discovered pools</h2><p class="sub" id="feedtext">Awaiting scan</p><div class="scroll"><table><thead><tr><th>Token / pool</th><th>Price</th><th>Liquidity</th><th>5m volume</th><th>5m buys/sells</th><th>5m change</th><th>Screen</th></tr></thead><tbody id="candidates"></tbody></table></div></section>
+<section class="panel"><h2>Trade history</h2><div class="scroll"><table><thead><tr><th>Time</th><th>Action</th><th>Token</th><th>Amount</th><th>Realized P&amp;L</th><th>Reason</th></tr></thead><tbody id="trades"></tbody></table></div><div style="margin-top:12px"><button id="export">Export trades CSV</button></div></section>
+<footer>Quotes: GeckoTerminal public API; Pump-associated DEX metadata or pump-suffix heuristic, not verified provenance. Discovery only covers indexed pools. Prices are indicative; missing liquidity, outages, taxes, MEV and real execution are not modeled. Not an investment recommendation.</footer>
+</main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const dollars=n=>Number(n).toLocaleString("en-US",{style:"currency",currency:"USD"});
+const price=n=>Number(n).toPrecision(5);
+const percent=n=>(n>=0?"+":"")+Number(n).toFixed(1)+"%";
+let state=null,busy=false;
+function paintRows(id,rows,colCount,empty){
+ const body=el(id);body.replaceChildren();
+ if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=colCount;td.textContent=empty;tr.append(td);body.append(tr);return}
+ for(const row of rows){const tr=document.createElement("tr");for(const cell of row){const td=document.createElement("td");td.textContent=cell;if(tr.children.length===0)td.className="rowname";tr.append(td)}body.append(tr)}
+}
+function screen(r){return r.liquidity>=10000&&r.volume>=1000&&r.buys>=10&&r.sells>=3&&r.buys>r.sells&&r.change>0&&r.change<=40}
+function render(s){
+ state=s;
+ for(const k of ["cash","equity","realized"])el(k).textContent=dollars(s[k]);
+ el("pnl").textContent=dollars(s.equity-100);
+ for(const [k,n] of [["pnl",s.equity-100],["realized",s.realized]])el(k).className=n>=0?"positive":"negative";
+ el("status").textContent=s.running?"Running": "Stopped";el("dot").className="dot"+(s.running?" running":"");
+ el("scan").textContent=s.last_scan?"Last scan: "+new Date(s.last_scan).toLocaleTimeString():"No scan yet";
+ if(document.activeElement!==el("risk"))el("risk").value=String(s.risk);
+ if(document.activeElement!==el("mode"))el("mode").value=s.mode;
+ el("start").disabled=busy||s.running;el("stop").disabled=busy||!s.running;el("reset").disabled=busy;
+ el("mode").disabled=busy||s.running;el("risk").disabled=busy||s.running;
+ el("message").textContent=s.note+(s.error?" · "+s.error:"")+(s.stale?" · Stale quote(s).":"");
+ el("count").textContent=s.positions.length+"/5";
+ paintRows("positions",s.positions.map(p=>[p.name,dollars(p.cost),dollars(p.qty*p.last),percent((p.qty*p.last/p.cost-1)*100),p.stale?"STALE":p.moon?"Moon bag":"Open"]),5,"No open positions.");
+ el("feedtext").textContent=s.mode==="demo"?"Synthetic prices — not market data.":"Recent and trending indexed Solana pools; no pre-index launch coverage.";
+ paintRows("candidates",s.candidates.map(r=>[r.name+" · "+r.pool.slice(0,6),price(r.price),dollars(r.liquidity),dollars(r.volume),r.buys+"/"+r.sells,percent(r.change),screen(r)?"Pass":"Watch"]),7,"No pools yet.");
+ paintRows("trades",s.trades.map(t=>[new Date(t.time).toLocaleTimeString(),t.action,t.name,dollars(t.amount),t.pnl===null?"—":dollars(t.pnl),t.reason]),6,"No simulated trades yet.");
+}
+async function api(path,body){
+ const options=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json","X-MemeHunter":"paper"},body:JSON.stringify(body)};
+ const r=await fetch("/api/"+path,{...options,cache:"no-store"});const data=await r.json();if(!r.ok)throw Error(data.error||"HTTP "+r.status);return data;
+}
+let noticeUntil=0, revision=0;
+async function refresh(){if(busy)return;const seen=revision;try{const s=await api("state");if(!busy&&seen===revision&&Date.now()>noticeUntil)render(s)}catch(e){el("message").textContent="Connection error: "+e.message}}
+async function action(name,body={}){
+ if(busy)return;busy=true;revision++;let error="";
+ try{render(await api(name,body))}catch(e){error=e.message}finally{busy=false;if(state){render(state);el("mode").value=state.mode;el("risk").value=String(state.risk)}if(error){noticeUntil=Date.now()+6000;el("message").textContent=error}}
+}
+el("start").onclick=()=>action("start");
+el("stop").onclick=()=>action("stop");
+el("reset").onclick=()=>{if(confirm("Reset the simulated balance and erase all trades?"))return action("reset")};
+const settings=()=>action("settings",{mode:el("mode").value,risk:Number(el("risk").value)});
+el("mode").onchange=settings;el("risk").onchange=settings;
+el("export").onclick=()=>{
+ if(!state)return;
+ // Neutralize spreadsheet formula prefixes in external token names.
+ const esc=v=>'"'+String(v??"").replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"';
+ const lines=[["time","action","name","amount","price","pnl","reason"],...state.trades.map(t=>[t.time,t.action,t.name,t.amount,t.price,t.pnl,t.reason])];
+ const url=URL.createObjectURL(new Blob([lines.map(r=>r.map(esc).join(",")).join("\n")],{type:"text/csv"}));
+ const a=document.createElement("a");a.href=url;a.download="memehunter-trades.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+refresh();setInterval(refresh,2000);
+</script>
+</body>
+</html>
